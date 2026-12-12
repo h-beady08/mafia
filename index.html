@@ -105,7 +105,7 @@ const RULES=[
 [/^فاز المواطنون الصالحون$/,'فَازَ المُوَاطِنُونَ الصَّالِحُونَ'],
 [/^فازت المافيا$/,'فَازَتِ المَافِيَا']];
 const fus=t=>{let x=t.replace(EMO,' ').replace(/\s+/g,' ').trim();for(const [a,b] of RULES)x=x.replace(a,b);return x};
-let NV='',RT=1;const SAYQ=[];let SAYB=false;
+let LOCAL=false;let NV='',RT=1;const SAYQ=[];let SAYB=false;
 async function pumpSay(){if(SAYB)return;SAYB=true;while(SAYQ.length){const t=SAYQ.shift();if(SAYQ.length>2||!sound)continue;await say(t,-1)}SAYB=false}
 document.addEventListener('pointerdown',()=>{try{speechSynthesis.speak(new SpeechSynthesisUtterance(' '))}catch(e){}},{once:true});
 function say(t,k=-1){
@@ -402,12 +402,12 @@ function leave(){
  try{SQ.length=0;if(ROOM)ROOM.leave().catch(()=>{})}catch(e){}ROOM=null;
  for(const j in PCS){try{PCS[j].pc.close();PCS[j].a.remove()}catch(e){}delete PCS[j]}
  if(MIC){MIC.getTracks().forEach(t=>t.stop());MIC=null}
- OL=false;HOST=false;STARTED=false;LOBBY=[];ME=-1;MYPEER='';HOSTPEER='';ACT={};SPK=-1;MAF=[];VC={talk:[],hear:[]};SELFMUTE=false;clearTimeout(JW);
+ LOCAL=false;OL=false;HOST=false;STARTED=false;LOBBY=[];ME=-1;MYPEER='';HOSTPEER='';ACT={};SPK=-1;MAF=[];VC={talk:[],hear:[]};SELFMUTE=false;clearTimeout(JW);
  MYCARD='';document.body.classList.remove('hc');['#tb','#sb','#mini'].forEach(s=>{const e=$(s);if(e)e.remove()});ovClose();stopSay()}
 function s1(){
  leave();const hm=location.hash.match(/^#r-([a-z0-9]{3,8})$/i);
- showL(`<h1>🎭 لعبة المافيا</h1><p class="mu">أونلاين مع أصدقائك: بالمايك والشات وبدون بوتات</p><button class="btn alt" id="cr">➕ إنشاء غرفة</button><button class="btn" id="jn">🔑 الانضمام لغرفة</button><button class="btn" id="hp">📖 تعليمات اللعبة</button>`);
- $('#cr').onclick=()=>nameScreen('c');$('#jn').onclick=()=>nameScreen('j');$('#hp').onclick=showRules;
+ showL(`<h1>🎭 لعبة المافيا</h1><p class="mu">أونلاين مع أصدقائك: بالمايك والشات، أو على هاتف واحد بالتناوب</p><button class="btn alt" id="cr">➕ إنشاء غرفة</button><button class="btn" id="jn">🔑 الانضمام لغرفة</button><button class="btn" id="lp">📱 اللعب على نفس الهاتف</button><button class="btn" id="hp">📖 تعليمات اللعبة</button>`);
+ $('#lp').onclick=localSetup;$('#cr').onclick=()=>nameScreen('c');$('#jn').onclick=()=>nameScreen('j');$('#hp').onclick=showRules;
  if(hm)nameScreen('j',hm[1].toLowerCase())}
 function nameScreen(mode,pre=''){
  showL(`<h2>${mode=='c'?'➕ إنشاء غرفة':'🔑 الانضمام لغرفة'}</h2>${mode=='j'?`<input id="cc" placeholder="رمز الغرفة" value="${esc(pre)}" maxlength="8" autocapitalize="none" style="text-align:center;letter-spacing:4px;direction:ltr">`:''}<input id="nn" placeholder="اسمك في اللعبة" maxlength="14"><div class="err" id="er"></div><button class="btn alt" id="go">متابعة</button><button class="btn" id="bk">رجوع</button>`);
@@ -466,25 +466,25 @@ async function initO(T,m){
  fixBoss();toolsBtn();await revealO();
  let w=null;while(!w){await night();w=win();if(w)break;await discuss();w=win();if(w)break;await voteRound();w=win()}
  end(w)}
-async function revealO(){
+async function revealO(){if(LOCAL)return revealL();
  const mf=P.map((p,i)=>i).filter(i=>P[i].role=='m'),k=++REQK,got=new Set();
  show('<div style="padding-top:60px"><div class="big spk">🎴 اطّلع على كرتك سراً</div><div class="big" data-cd="30"></div></div>');
  await new Promise(res=>{const tm=setTimeout(res,30000);ACT[k]={on:(i,d)=>{if(d.act=='ok'){got.add(i);if(got.size>=P.length){clearTimeout(tm);res()}}}};
   P.forEach((p,i)=>{bc(`${cardHTML(cr(i),p.n)}${p.role=='m'?`<p>المافيا: <b>${mf.map(j=>nm(j)+(P[j].boss?' ⭐':'')).join('، ')}</b></p>`:''}<div class="card" style="text-align:right">${ROLEINFO[cr(i)]}</div><button class="btn alt" data-act="ok">فهمت ✅</button>`,[i],k,'c')})});
  delete ACT[k]}
 /* ---- مراحل اللعبة أونلاين ---- */
-function ackO(w,end,h){return new Promise(res=>{const k=++REQK,e=Math.max(end,Date.now()+4000);let tm;const f=()=>{clearTimeout(tm);delete ACT[k];res()};
+function ackO(w,end,h){if(LOCAL)return ackL(w,end,h);return new Promise(res=>{const k=++REQK,e=Math.max(end,Date.now()+4000);let tm;const f=()=>{clearTimeout(tm);delete ACT[k];res()};
  ACT[k]={on:(i,d)=>{if(i==w&&d.act=='skip')f()}};
  show(`${h}<div class="big" data-cd="${Math.ceil((e-Date.now())/1000)}"></div><button class="btn alt" data-act="skip">سكب ⏭</button>`,[w],k);tm=setTimeout(f,e-Date.now())})}
 function tapO(l,ms){return new Promise(r=>{const b=document.createElement('button');b.className='btn alt';b.textContent=l;let d=0,t;const f=()=>{if(d)return;d=1;clearTimeout(t);b.remove();r()};b.onclick=f;app.appendChild(b);if(ms)t=setTimeout(f,ms)})}
-function pickO(title,ids,note,end,who){
+function pickO(title,ids,note,end,who){if(LOCAL)return pickL(title,ids,note,end,who);
  return new Promise(r=>{const k=++REQK;let tm,dn=0;
   const fin=(v,rn)=>{if(dn)return;dn=1;clearTimeout(tm);delete ACT[k];RND=!!rn;r(v)};
   ACT[k]={on:(i,d)=>{if(who.includes(i)&&d.i!==undefined&&ids.includes(d.i))fin(d.i,0)}};
   const s=end?Math.max(1,Math.ceil((end-Date.now())/1000)):0;
   show(`<h2>${title}</h2><p class="mu">${note}</p>${s?`<div class="big" data-cd="${s}"></div>`:''}<div class="grid">${ids.map(i=>`<button class="btn" data-i="${i}">${nm(i)}</button>`).join('')}</div>`,who,k);
   if(end)tm=setTimeout(()=>fin(rnd(ids),1),Math.max(0,end-Date.now()))})}
-function humanSpeakO(i,title,sub,secs){
+function humanSpeakO(i,title,sub,secs){if(LOCAL)return humanSpeakL(i,title,sub,secs);
  return new Promise(res=>{const k=++REQK;SPK=i;let tm;
   const fin=()=>{clearTimeout(tm);SPK=-1;delete ACT[k];setVC([],[]);stopSay();res()};
   ACT[k]={on:(x,d)=>{if(x==i&&d.act=='skip')fin()}};
@@ -492,14 +492,14 @@ function humanSpeakO(i,title,sub,secs){
   show(top+cd);
   show(`${top}<p class="mu">${sub}</p>${cd}<div class="card" data-micst></div><button class="btn" data-act="mic">🎤 فتح / كتم المايك</button><div class="row"><input id="tx" data-ch="p" placeholder="اكتب هنا" autocomplete="off"><button class="btn" data-act="send" data-ch="p">إرسال</button></div><button class="btn alt" data-act="skip">سكب ⏭</button>`,[i],k);
   setVC([i],'all');tm=setTimeout(fin,secs*1000)})}
-async function collectO(al){
+async function collectO(al){if(LOCAL)return collectL(al);
  const v={},k=++REQK;
  return new Promise(res=>{let tm;const fin=()=>{clearTimeout(tm);delete ACT[k];res(v)};
   ACT[k]={on:(i,d)=>{if(al.includes(i)&&v[i]===undefined&&d.i!==undefined&&d.i!=i&&al.includes(d.i)){v[i]=d.i;if(Object.keys(v).length>=al.length)fin()}}};
   show('<div style="padding-top:60px"><div class="big spk">🗳️ جاري التصويت</div><div class="big" data-cd="30"></div><p class="mu">كل لاعب يصوّت سراً من شاشته</p></div>');
   al.forEach(i=>show(`<h2>🗳️ لمن تصوّت؟</h2><p class="mu">اختر من تريد إخراجه</p><div class="big" data-cd="30"></div><div class="grid">${al.filter(j=>j!=i).map(j=>`<button class="btn" data-i="${j}">${nm(j)}</button>`).join('')}</div>`,[i],k));
   tm=setTimeout(fin,30000)})}
-async function mafiaO(secs,intro){
+async function mafiaO(secs,intro){if(LOCAL)return mafiaL(secs,intro);
  const nb=fixBoss(),mf=alive().filter(i=>P[i].role=='m'),bs=mf.find(i=>P[i].boss),nonM=alive().filter(i=>P[i].role!='m'),sl=alive().filter(i=>P[i].role!='m'||!mS);
  const k=++REQK,S2={k:-1,s:-1};MAF=mf;
  if(nb)bc(`${cardHTML('ml',P[bs].n)}<div class="card" style="text-align:right">${ROLEINFO.ml}</div>`,[bs],0,'sc');
@@ -513,5 +513,38 @@ async function mafiaO(secs,intro){
   show(head+`<p class="mu">شيخ المافيا ${nm(bs)} هو من يقرر. ناقشوه بالمايك أو الشات</p><div id="sel" class="mu"></div>`+chat,mf.filter(i=>i!=bs),k)}
  setVC(mf,mf);await new Promise(res=>{const tm=setTimeout(res,secs*1000),old=ACT[k].on;ACT[k].on=(i,d)=>{if(d.act=='done'&&mf.includes(i)&&(intro||(i==bs&&S2.k>=0&&S2.s>=0))){clearTimeout(tm);res()}else old(i,d)}});delete ACT[k];setVC([],[]);MAF=[];
  return{kill:S2.k>=0?S2.k:rnd(nonM),sil:S2.s>=0?S2.s:rnd(sl)}}
+/* ---- اللعب على هاتف واحد ---- */
+const pass=i=>showL(`<h2>مرر الهاتف إلى ${nm(i)}</h2><p class="mu">لا يرى أحد غيره الشاشة</p>`);
+function pickL(title,ids,note,end,who){return new Promise(r=>{let tm,dn=0;const fin=(v,rn)=>{if(dn)return;dn=1;clearTimeout(tm);RND=!!rn;r(v)};
+ const s=end?Math.max(1,Math.ceil((end-Date.now())/1000)):0;
+ showL(`<h2>${title}</h2><p class="mu">${note}</p>${s?`<div class="big" data-cd="${s}"></div>`:''}<div class="grid">${ids.map(i=>`<button class="btn" data-pi="${i}">${nm(i)}</button>`).join('')}</div>`);
+ app.querySelectorAll('[data-pi]').forEach(b=>b.onclick=()=>fin(+b.dataset.pi,0));
+ if(end)tm=setTimeout(()=>fin(rnd(ids),1),Math.max(0,end-Date.now()))})}
+function ackL(w,end,h){return new Promise(res=>{const e=Math.max(end,Date.now()+4000);let t;const f=()=>{clearTimeout(t);res()};
+ showL(`${h}<div class="big" data-cd="${Math.ceil((e-Date.now())/1000)}"></div><button class="btn alt" id="ak">سكب ⏭</button>`);$('#ak').onclick=f;t=setTimeout(f,e-Date.now())})}
+function humanSpeakL(i,title,sub,secs){return new Promise(res=>{let t;const f=()=>{clearTimeout(t);stopSay();res()};
+ showL(`${roster()}<h2>${title}</h2><p class="mu">تكلم الآن بصوتك، وإذا انتهيت قبل نهاية الوقت اضغط سكب</p><div class="big" data-cd="${secs}"></div><button class="btn alt" id="sk">سكب ⏭</button>`);$('#sk').onclick=f;t=setTimeout(f,secs*1000)})}
+async function collectL(al){const v={};for(const i of al){pass(i);await tap('أنا '+P[i].n+' — صوّت');v[i]=await pickL('🗳️ لمن تصوّت؟',al.filter(j=>j!=i),'اختر من تريد إخراجه',0,[i])}return v}
+async function mafiaL(secs,intro){fixBoss();const mf=alive().filter(i=>P[i].role=='m'),nonM=alive().filter(i=>P[i].role!='m'),sl=alive().filter(i=>P[i].role!='m'||!mS),end=Date.now()+secs*1000,nt=`المافيا: <b>${mf.map(nm).join('، ')}</b>`;
+ if(intro){showL(`<h2>🕶️ المافيا تتعارف</h2><p>${nt}</p><div class="big" data-cd="${secs}"></div>`);
+  await new Promise(r=>{const b=document.createElement('button');b.className='btn alt';b.textContent='انتهى التعارف، سكب ⏭';const t=setTimeout(()=>b.click(),secs*1000);b.onclick=()=>{clearTimeout(t);b.remove();r()};app.appendChild(b)});return{}}
+ const kill=await pickL('🔪 اختاروا من تريدون اغتياله',nonM,nt+'<br>تحدثوا بهمس',end,[]);
+ const sil=await pickL('🤐 اختاروا من تريدون تسكيته',sl,nt,end,[]);return{kill,sil}}
+async function revealL(){const mf=P.map((p,i)=>i).filter(i=>P[i].role=='m');
+ for(let i=0;i<P.length;i++){pass(i);await tap('أنا '+P[i].n+' — اعرض كرتي');
+  showL(`${cardHTML(cr(i),P[i].n)}${P[i].role=='m'?`<p>المافيا: <b>${mf.map(j=>nm(j)+(P[j].boss?' ⭐':'')).join('، ')}</b></p>`:''}<div class="card" style="text-align:right">${ROLEINFO[cr(i)]}</div>`);
+  await tap('أخفِ الكرت');stopSay()}
+ showL('<div style="padding-top:60px"><div class="big">📱 ضعوا الهاتف في المنتصف</div></div>');await tap('ابدأ اللعبة')}
+function localSetup(){
+ showL(`<h2>📱 اللعب على هاتف واحد</h2><p class="mu">عدد اللاعبين (4 إلى 14)</p><input id="lc" type="number" min="4" max="14" value="6"><div id="ln"></div><p class="mu">عدد المافيا</p><select id="lm"></select>${sw('os','🧔 الشيخ')}${sw('og','👧 البنت')}${sw('ob','👦 الولد')}${sw('in','🌙 ليلة أولى للتعارف (بلا اغتيال، وجولتا حكي)')}${sw('sd','🔊 صوت الراوي')}<select id="vn" data-n="-1"></select><select id="rt"><option value="0.8">بطيء</option><option value="1" selected>عادي</option><option value="1.2">سريع</option></select><div class="err" id="er"></div><button class="btn alt" id="go">ابدأ اللعبة</button><button class="btn" id="bk">رجوع</button>`);
+ const mk=()=>{const n=Math.max(4,Math.min(14,+$('#lc').value||4)),old=[...document.querySelectorAll('.nn')].map(x=>x.value);$('#lc').value=n;
+  $('#ln').innerHTML=Array.from({length:n},(_,k)=>`<input class="nn" placeholder="اسم اللاعب ${k+1}" maxlength="14" value="${esc(old[k]||'')}">`).join('');
+  $('#lm').innerHTML=Array.from({length:Math.max(1,Math.min(3,Math.floor((n-1)/2)))},(_,k)=>`<option>${k+1}</option>`).join('')};
+ $('#lc').onchange=mk;mk();loadV();$('#bk').onclick=s1;
+ $('#go').onclick=()=>{const ns=[...document.querySelectorAll('.nn')].map(x=>x.value.trim());
+  if(ns.some(x=>!x)||new Set(ns).size<ns.length){$('#er').textContent='اكتب اسماً مختلفاً لكل لاعب';return}
+  OPT={s:$('#os').checked,g:$('#og').checked,b:$('#ob').checked};INTRO=$('#in').checked;sound=$('#sd').checked;NV=$('#vn').value;RT=+$('#rt').value;
+  try{speechSynthesis.speak(new SpeechSynthesisUtterance(' '))}catch(e){}
+  const m=+$('#lm').value;leave();LOCAL=true;HOST=true;STARTED=true;LOBBY=ns.map(n=>({n,p:n}));initO(ns.length,m)}}
 s1();
 </script>
