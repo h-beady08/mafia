@@ -98,7 +98,7 @@ let MAFCHAT=false,ISMAF=false,MCH=false,CHTAB='a';const UN={a:0,m:0,d:0};
 const deadIdx=()=>OL?P.map((p,i)=>i).filter(i=>!P[i].alive):[];
 
 /* ---------- الصوت ---------- */
- const loadV=()=>{try{const sc=v=>/natural|neural|online/i.test(v.name)?0:/google|microsoft/i.test(v.name)?1:2;V=speechSynthesis.getVoices().filter(v=>/^ar/i.test(v.lang)).sort((a,b)=>sc(a)-sc(b));const el=$('#vn');if(el&&el.dataset.n!=V.length){el.dataset.n=V.length;el.innerHTML=V.map(v=>`<option>${esc(v.name)}</option>`).join('')||'<option value="">الافتراضي</option>'}}catch(err){}};
+const loadV=()=>{try{const sc=v=>/natural|neural|online/i.test(v.name)?0:/google|microsoft/i.test(v.name)?1:2;V=speechSynthesis.getVoices().filter(v=>/^ar/i.test(v.lang)).sort((a,b)=>sc(a)-sc(b));const el=$('#vn');if(el&&el.dataset.n!=V.length){el.dataset.n=V.length;el.innerHTML=V.map(v=>`<option>${esc(v.name)}</option>`).join('')||'<option value="">الافتراضي</option>'}}catch(err){}};
 if(window.speechSynthesis){loadV();speechSynthesis.onvoiceschanged=loadV}
 const EMO=/[\p{Extended_Pictographic}\u200d\ufe0f«»]/gu;
 const RULES=[
@@ -236,6 +236,12 @@ async function eliminate(x,v,again){
  P.forEach(p=>{for(const k in v)if(v[k]==x)p.sus[k]+=bad?-2:2});
  LOG.push(`خرج ${P[x].n} وكان ${RNAME[P[x].role]}`);
  await narr(`🚪 خرج ${nm(x)} وكان ${RNAME[P[x].role]}${again?' بعد أن نال أعلى الأصوات مرة أخرى.':''}`,cardHTML(cr(x),P[x].n)+roster());
+ if(P[x].role=='b')await boyTakes(x);
+ await tap('متابعة')}
+
+async function boyTakes(x){
+ const al=alive();if(!al.length)return;
+ await narr(`👦 ${nm(x)} هو الولد! له أن يأخذ معه لاعباً`,'خرج بالتصويت فقط، ولو اغتيل لما أخذ أحداً');
  const t=await pickO('👦 اختر من تأخذه معك',al,'يخرج معك لاعب واحد',Date.now()+25000,[x]);
  P[t].alive=false;LOG.push(`أخذ الولد ${P[x].n} معه ${P[t].n} وكان ${RNAME[P[t].role]}`);
  await narr(`💥 أخذ الولد ${nm(t)} معه، وكان ${RNAME[P[t].role]}`,cardHTML(cr(t),P[t].n)+roster())}
@@ -292,7 +298,7 @@ const fmtS=n=>{if(n<60)return n+' ثانية';const m=Math.floor(n/60),r=n%60,N=
 const timeHTML=dis=>Object.keys(TOPT).map(k=>`<label class="sw"><span>${TLAB[k]}</span><select data-t="${k}" id="ct_${k}"${dis?' disabled':''}>${TOPT[k].map(v=>`<option value="${v}"${SET[k]==v?' selected':''}>${fmtS(v)}</option>`).join('')}</select></label>`).join('');
 function readTimes(){Object.keys(TOPT).forEach(k=>{const e=$('#ct_'+k);if(e)SET[k]=+e.value})}
 function readSet(){if(!HOST)return;['os','og','ob','osl','in'].forEach(k=>{const e=$('#'+k);if(e)SET[k]=e.checked?1:0});const m=$('#mm');if(m)SET.mm=+m.value||1;readTimes()}
- function fillSet(){['os','og','ob','osl','in'].forEach(k=>{const e=$('#'+k);if(e)e.checked=!!SET[k]});Object.keys(TOPT).forEach(k=>{const e=$('#ct_'+k);if(e)e.value=SET[k]});const m=$('#mm');if(m&&!HOST)m.value=SET.mm}
+function fillSet(){['os','og','ob','osl','in'].forEach(k=>{const e=$('#'+k);if(e)e.checked=!!SET[k]});Object.keys(TOPT).forEach(k=>{const e=$('#ct_'+k);if(e)e.value=SET[k]});const m=$('#mm');if(m&&!HOST)m.value=SET.mm}
 const applySet=()=>{OPT={s:!!SET.os,g:!!SET.og,b:!!SET.ob,sl:!!SET.osl};INTRO=!!SET.in};
 const sw=(id,t)=>`<label class="sw"><span>${t}</span><input type="checkbox" id="${id}" checked></label>`;
 const CP={m:['#14141c','#6a1426','#d9ae50','مافيا','المافيا'],s:['#0e3b31','#23785f','#ecd68f','الشيخ','الشيخ'],c:['#27395a','#4f78b4','#f0d9a0','مواطن','مواطن صالح'],g:['#5a2456','#c0568f','#ffe0ef','البنت','البنت'],b:['#0f566e','#e48b2f','#fff0b8','الولد','الولد']};
@@ -309,6 +315,41 @@ c:'مهمتك: أنت مواطن صالح بلا قدرة خاصة. راقب ا�
 s:'مهمتك: أنت الشيخ. كل ليلة تفتح عينيك وتسأل الراوي عن لاعب واحد هل هو مافيا، فيجيبك سراً. استخدم ما تعرفه لتقود التصويت، لكن احذر من كشف نفسك مبكراً فالمافيا ستطاردك. تفوز مع المواطنين.',
 g:'مهمتك: أنت البنت. كل ليلة تختارين لاعباً تحمينه من الاغتيال، وإذا اختارته المافيا لا يموت أحد. يمكنك حماية نفسك مرة واحدة فقط في اللعبة. تفوزين مع المواطنين.',
 b:'مهمتك: أنت الولد. لا قدرة لك في الليل. لكن إذا أُخرجتَ من اللعبة بالتصويت فقط (لا بالاغتيال) تأخذ معك لاعباً واحداً تختاره، فاختر بحكمة من تشك بأنه مافيا. تفوز مع المواطنين.'};
+function showRules(){
+ ovShow(`<div style="text-align:right"><h2 style="text-align:center">📖 تعليمات اللعبة</h2>
+<h3>الهدف</h3><p>المواطنون يفوزون بإخراج كل المافيا. والمافيا تفوز عندما يتساوى عددها مع بقية الأحياء أو يزيد.</p>
+<h3>البطاقات</h3>${['m','ml','c','s','g','b'].map(r=>`<div class="rr">${cardHTML(r,'','sm')}<div>${ROLEINFO[r]}</div></div>`).join('')}<p class="mu">الشيخ والبنت والولد اختيارية من إعدادات اللعبة.</p>
+<h3>مراحل كل جولة</h3><p>1. الليل: الكل يغمض عينيه، ثم تفتح المافيا (دقيقة واحدة، وشيخ المافيا هو من يغتال ويُسكّت بعد نقاش المافيا بالمايك أو الشات الخاص بهم) ثم الشيخ ثم البنت (15 ثانية لكل منهما).<br>2. الصباح: يعلن الراوي من اغتيل ويكشف كرته، ونتيجة سؤال الشيخ، ومن تم تسكيته.<br>3. الحكي (دقيقة ونصف لكل لاعب): كل لاعب يتكلم بدوره بالمايك أو بالكتابة، والمسكّت يمر دوره. اضغط سكب لإنهاء دورك.<br>4. التصويت: كل لاعب يصوّت سراً.</p>
+<h3>التصويت</h3><p>من ينل أعلى الأصوات يبرر موقفه ثم يُعاد التصويت. إن نالها مرة ثانية يخرج وتُكشف بطاقته. عند التعادل يبرر المتعادلون ثم يُعاد التصويت. لو تعادلوا وكلهم برروا فلا يخرج أحد.</p>
+<h3>الليلة الأولى</h3><p>اختيارية: تتعارف فيها المافيا فقط بلا اغتيال ولا تسكيت، ويكون فيها جولتا حكي قبل التصويت.</p>
+<h3>الأدوات</h3><p>زر «أدوات» أسفل الشاشة: إنذار لمن يخالف القواعد ثم طرد مع كشف بطاقته، وخيار «نسيتُ كرتي» يُسجَّل في كل مرة.</p>
+<button class="btn alt" id="oc">إغلاق</button></div>`);
+ $('#oc').onclick=ovClose}
+function holdSkip(){return new Promise(r=>{const b=document.createElement('button');b.className='btn alt';b.textContent='سكب ⏭';b.onclick=()=>{b.remove();stopSay();r()};app.appendChild(b)})}
+function dock(){if($('#mk'))return;topBar();$('#dk').insertAdjacentHTML('afterbegin','<button id="mk">🎙️</button><button id="ck" title="الدردشة">💬</button>');
+ const p=document.createElement('div');p.id='chp';p.innerHTML='<div class="hd"><span>💬 الدردشة</span><button id="cclose">✕</button></div><div id="ctb" style="display:none;gap:6px;padding:6px 10px"></div><div id="cm"></div><div class="in"><input id="gtx" maxlength="300" placeholder="اكتب رسالة…" autocomplete="off"><button id="gs">إرسال</button></div>';document.body.appendChild(p);const bd=document.createElement('div');bd.id='cbd';bd.onclick=closeChat;document.body.appendChild(bd);if(window.visualViewport){visualViewport.addEventListener('resize',fitChat);visualViewport.addEventListener('scroll',fitChat)}
+ $('#mk').onclick=toggleMic;$('#ck').onclick=()=>chOpen()?closeChat():openChat();$('#cclose').onclick=closeChat;$('#ctb').onclick=e=>{const b=e.target.closest('[data-tab]');if(!b)return;CHTAB=b.dataset.tab;UN[CHTAB]=0;updChat()};
+ const snd=()=>{const e=$('#gtx'),x=e.value.trim();if(!x||!chCan(CHTAB))return;e.value='';emitA({t:'gchat',x,ch:CHTAB})};$('#gs').onclick=snd;$('#gtx').onkeydown=e=>{if(e.key=='Enter'){e.preventDefault();snd()}};updChat();updMic()}
+const CHN={a:'شات الأحياء',m:'شات المافيا',d:'شات الأموات'};
+const chTabs=()=>SPEC?['m','a','d']:ISMAF?['a','m']:['a'];
+function chCan(c){if(SPEC)return c=='d';if(c=='a')return CHATON;if(c=='m')return ISMAF&&MCH;return false}
+function updChat(){const m=$('#cm');if(!m)return;const T=chTabs();if(!T.includes(CHTAB))CHTAB='a';
+ const tb=$('#ctb');tb.style.display=T.length>1?'flex':'none';tb.innerHTML=T.map(c=>`<button class="btn${c==CHTAB?' alt':''}" data-tab="${c}" style="margin:0;padding:6px 4px;font-size:14px">${CHN[c]}${UN[c]?` 🔴${UN[c]}`:''}</button>`).join('');
+ m.innerHTML=CHATLOG.filter(c=>(c.ch||'a')==CHTAB).map(c=>`<div class="bb${c.me?' me':''}"><b>${esc(c.from)}</b>${esc(c.x)}</div>`).join('')||'<p class="mu" style="text-align:center">لا رسائل بعد 👋</p>';m.scrollTop=m.scrollHeight;
+ const can=chCan(CHTAB);$('#gtx').disabled=!can;$('#gs').disabled=!can;
+ $('#gtx').placeholder=can?'اكتب رسالة…':CHTAB=='m'?(ISMAF?'🌙 شات المافيا يُفتح وقت الاغتيال فقط':'👁️ للقراءة فقط'):SPEC?'👁️ للقراءة فقط':'🌙 الشات مغلق أثناء الليل';
+ const k=$('#ck');k.querySelectorAll('.bd').forEach(x=>x.remove());const tot=UN.a+UN.m+UN.d;if(tot&&$('#chp').style.display!='flex'){const b=document.createElement('span');b.className='bd';b.textContent=tot>9?'9+':tot;k.appendChild(b)}}
+const setChat=on=>{CHATON=on;gsend({t:'chatst',on})};
+function topBar(){let t=$('#top');if(t)return t;t=document.createElement('div');t.id='top';t.innerHTML='<div id="ms"></div><div id="dk"></div><div id="av"></div>';document.body.appendChild(t);try{new ResizeObserver(fitTop).observe(t)}catch(e){}fitTop();return t}
+function fitTop(){const t=$('#top');app.style.paddingTop=t?(t.offsetHeight+8)+'px':''}
+const chOpen=()=>{const p=$('#chp');return !!p&&p.style.display=='flex'};
+function closeChat(){const p=$('#chp'),b=$('#cbd');if(p)p.style.display='none';if(b)b.style.display='none';const g=$('#gtx');if(g)g.blur()}
+function openChat(){const p=$('#chp'),b=$('#cbd');if(!p)return;p.style.display='flex';if(b)b.style.display='block';UN[CHTAB]=0;updChat();fitChat();$('#cm').scrollTop=1e9}
+function fitChat(){const p=$('#chp'),v=window.visualViewport;if(!p||!v)return;p.style.height=Math.min(580,Math.max(220,v.height*.72))+'px';p.style.bottom=Math.max(0,window.innerHeight-v.offsetTop-v.height)+'px'}
+function updAv(){const a=$('#av');if(!a)return;let h='';
+ if(OL&&hr()&&LOBBY.length)LOBBY.forEach((x,i)=>{if(!tk(i)||!(i==ME?(MIC&&!SELFMUTE):x.mic))return;const s=[...x.n].slice(0,2).join(''),c=[...x.n].reduce((q,ch)=>(q*31+ch.codePointAt(0))>>>0,7)%360;h+=`<span class="av${i==ME?' me':''}" title="${esc(x.n)}" style="background:hsl(${c} 45% 38%)${i==ME&&SELFMUTE?';opacity:.5':''}">${esc(s)}</span>`});
+ if(a.innerHTML!=h)a.innerHTML=h}
+function updMini(){let m=$('#mini');if(!MYCARD){if(m)m.remove();return}
  const t=document.createElement('div');t.innerHTML=MYCARD;const g=t.querySelector('.gc');if(!g)return;
  if(!m){m=document.createElement('div');m.id='mini';m.title='اضغط للتكبير';m.onclick=()=>{ovShow('<button class="cx" id="oc" aria-label="إغلاق">✕</button>'+MYCARD);$('#oc').onclick=ovClose};topBar();$('#ms').appendChild(m)}
  m.innerHTML='';m.appendChild(g)}
@@ -334,6 +375,21 @@ function cardLookup(i){
  $('#no').onclick=()=>openTools();
  $('#ys').onclick=()=>{P[i].inq=(P[i].inq||0)+1;const mf=P.map((p,k)=>k).filter(k=>P[k].role=='m');
   ovShow(`${cardHTML(cr(i),P[i].n)}<div class="card" style="text-align:right">${ROLEINFO[P[i].role]}</div>${P[i].role=='m'?`<p>المافيا: <b>${mf.map(nm).join('، ')}</b></p>`:''}<button class="btn alt" id="hd">أخفِ الكرت</button>`);
+  $('#hd').onclick=ovClose}}
+
+/* ================= الأونلاين: غرف، مايك، شات ================= */
+CP.ml=['#14141c','#7a1226','#ffd36b','شيخ المافيا','شيخ المافيا'];R.ml='شيخ المافيا 🕶️';
+ART.ml=ART.m.replace('</svg>','<path d="M40 16l8 9 12-14 12 14 8-9-3 20H43z" fill="#ffd36b" stroke="#b8860b" stroke-width="1.5"/></svg>');
+ROLEINFO.ml='مهمتك: أنت شيخ المافيا. تتناقش مع زملائك ليلاً بالمايك أو بالشات الخاص بكم، وأنت من يختار ضحية الاغتيال وشخصاً للتسكيت خلال دقيقة واحدة. إذا خرجتَ يُختار شيخ جديد عشوائياً من المافيا.';
+const cr=i=>P[i].role=='m'&&P[i].boss?'ml':P[i].role;
+function fixBoss(){const mf=alive().filter(i=>P[i].role=='m');if(!mf.length||mf.some(i=>P[i].boss))return false;P.forEach(p=>{p.boss=false});P[rnd(mf)].boss=true;return true}
+function startCD(){clearInterval(CDI);const els=[...document.querySelectorAll('#app [data-cd]')];if(!els.length)return;const t0=Date.now();els.forEach(e=>{e._e=t0+(+e.dataset.cd)*1000});const f=()=>els.forEach(e=>{e.textContent=Math.max(0,Math.ceil((e._e-Date.now())/1000))});f();CDI=setInterval(f,250)}
+const SQ=[];let SQI=null;
+function qsend(o){if(!ROOM)return;SQ.push(o);if(!SQI)SQI=setInterval(()=>{const x=SQ.shift();if(!x){clearInterval(SQI);SQI=null;return}ROOM.emit('g',x).catch(()=>{})},28)}
+function gsend(o,local=true){if(o.t=='lobby'&&HOST&&OL){if(!SET.inT)SET.in=o.pl.length>=7?1:0;SET.mm=Math.min(SET.mm,Math.max(1,Math.min(3,Math.floor((o.pl.length-1)/2))));o.s=SET}qsend(o);if(local)applyG(o)}
+const emitA=d=>ROOM&&ROOM.emit('a',d).catch(()=>{});
+const sigTo=(j,o)=>ROOM&&ROOM.emit('r',{to:j,...o}).catch(()=>{});
+let AC=null;const acx=()=>{if(!AC)try{AC=new(window.AudioContext||window.webkitAudioContext)()}catch(e){}if(AC&&AC.state=='suspended')AC.resume();return AC};
 document.addEventListener('click',()=>acx());
 function chime(){try{const c=acx();if(!c)return;const t=c.currentTime;[880,1320].forEach((fr,j)=>{const o=c.createOscillator(),g=c.createGain(),a=t+j*.13;o.type='sine';o.frequency.value=fr;g.gain.setValueAtTime(0,a);g.gain.linearRampToValueAtTime(.05,a+.02);g.gain.exponentialRampToValueAtTime(.0001,a+.22);o.connect(g);g.connect(c.destination);o.start(a);o.stop(a+.25)})}catch(e){}}
 let TT=null;function toast(x,kd){let e=$('#tst');if(!e){e=document.createElement('div');e.id='tst';document.body.appendChild(e)}e.textContent=x;e.className='on '+(kd||'');clearTimeout(TT);TT=setTimeout(()=>e.classList.remove('on'),kd=='warn'?4500:3500);if(kd!='ok')chime()}
@@ -441,7 +497,7 @@ function micNote(){if(!tk(ME)){toast('🎤 المايك مفعّل، لكن لا
  else toast('🎤 فعّلت المايك، تكلّم مع اللاعبين','ok')}
 function updMic(err){const tx=err?'⚠️ تعذر تشغيل المايك، استخدم الشات':(MIC?(tk(ME)&&!SELFMUTE?'🎤 المايك مفتوح الآن':'🔇 المايك مغلق'):'🎤 اضغط الزر لتفعيل المايك');document.querySelectorAll('[data-micst]').forEach(e=>{e.textContent=tx});const mk=$('#mk');if(mk){mk.textContent=!MIC?'🎙️':SELFMUTE?'🔇':'🎤';mk.className=MIC&&!SELFMUTE?'on':'';mk.style.opacity=MIC&&!tk(ME)?.55:1;mk.title=!MIC?'تفعيل المايك':SELFMUTE?'فتح المايك':'كتم المايك'}document.querySelectorAll('[data-hear]').forEach(x=>x.classList.toggle('alt',(x.dataset.hear=='1')==HEARON));updAv()}
 const tk=i=>VC.talk==='all'||(Array.isArray(VC.talk)&&VC.talk.includes(i)),hr=()=>VC.hear==='all'||(Array.isArray(VC.hear)&&VC.hear.includes(ME));
-                       function applyVC(){if(MIC)MIC.getAudioTracks().forEach(t=>{t.enabled=tk(ME)&&!SELFMUTE});
+function applyVC(){if(MIC)MIC.getAudioTracks().forEach(t=>{t.enabled=tk(ME)&&!SELFMUTE});
  for(const j in PCS){const p=PCS[j];if(p.gn)p.gn.gain.value=(hr()&&tk(LOBBY.findIndex(x=>x.p==j))&&HEARON)?1:0}updMic()}
 const setVC=(talk,hear)=>gsend({t:'vc',talk,hear});
 function mkPC(j,ans){
@@ -642,7 +698,7 @@ const pass=i=>showL(`<h2>مرر الهاتف إلى ${nm(i)}</h2><p class="mu">�
 function pickL(title,ids,note,end,who,cf,nr){return new Promise(r=>{let tm,dn=0,sel=-1;const fin=(v,rn)=>{if(dn)return;dn=1;clearTimeout(tm);RND=!!rn;r(v)};
  const s=end?Math.max(1,Math.ceil((end-Date.now())/1000)):0;
  showL(`<h2>${title}</h2><p class="mu">${note}</p>${s?`<div class="big" data-cd="${s}"></div>`:''}<div class="grid">${ids.map(i=>`<button class="btn${cf?' pk':''}" data-pi="${i}">${nm(i)}</button>`).join('')}</div>${cf?'<button class="btn alt" id="lcf" disabled>✔️ تأكيد</button>':''}`);
-                                                                    app.querySelectorAll('[data-pi]').forEach(b=>b.onclick=()=>{if(!cf)return fin(+b.dataset.pi,0);sel=+b.dataset.pi;app.querySelectorAll('[data-pi]').forEach(x=>x.classList.toggle('sel',x==b));$('#lcf').disabled=false});if(cf)$('#lcf').onclick=()=>{if(sel>=0)fin(sel,0)};
+ app.querySelectorAll('[data-pi]').forEach(b=>b.onclick=()=>{if(!cf)return fin(+b.dataset.pi,0);sel=+b.dataset.pi;app.querySelectorAll('[data-pi]').forEach(x=>x.classList.toggle('sel',x==b));$('#lcf').disabled=false});if(cf)$('#lcf').onclick=()=>{if(sel>=0)fin(sel,0)};
  if(end)tm=setTimeout(()=>sel>=0?fin(sel,0):fin(nr?-1:rnd(ids),1),Math.max(0,end-Date.now()))})}
 function ackL(w,end,h){return new Promise(res=>{const e=Math.max(end,Date.now()+4000);let t;const f=()=>{clearTimeout(t);res()};
  showL(`${h}<div class="big" data-cd="${Math.ceil((e-Date.now())/1000)}"></div><button class="btn alt" id="ak">سكب ⏭</button>`);$('#ak').onclick=f;t=setTimeout(f,e-Date.now())})}
